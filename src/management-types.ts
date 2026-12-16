@@ -92,3 +92,29 @@ export interface UpdateWebhookLabelRequest {
   /** 3-255 characters. */
   label: string;
 }
+
+export interface IPWhitelistEntry {
+  /** Account-scoped name identifying the entry. */
+  reference: string;
+  /** IP address or network in CIDR notation, e.g. "203.0.113.0/24". */
+  ip: string;
+  /** Whether the entry is currently enforced. */
+  active: boolean;
+}
+
+export interface IPWhitelistResponse {
+  ip_whitelist: IPWhitelistEntry[];
+}
+
+export interface CreateIPWhitelistRequest {
+  /** 1-255 characters. Must be unique within the account. */
+  reference: string;
+  /** IP address or network in CIDR notation. */
+  ip: string;
+  /** Defaults to true. */
+  active?: boolean;
+}
+
+export interface UpdateIPWhitelistActiveRequest {
+  active: boolean;
+}

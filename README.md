@@ -100,7 +100,7 @@ if (isSMSStatusEvent(event.event)) {
 
 ## Account management
 
-`GatewayAPIManagementClient` wraps the Account Management API (account info, credit, pricing and webhook configuration). It uses the same token as the messaging client.
+`GatewayAPIManagementClient` wraps the Account Management API (account info, credit, pricing, IP whitelisting and webhook configuration). It uses the same token as the messaging client.
 
 ```ts
 import { GatewayAPIManagementClient } from "@onlinecity/gatewayapi-node";
@@ -113,6 +113,12 @@ const manage = new GatewayAPIManagementClient({
 const account = await manage.getAccount(); // { id, name }
 const { credit, currency } = await manage.getCredit();
 const pricing = await manage.getPricing(); // { currency, rates: CountryPrice[] }
+
+// IP whitelisting
+const { ip_whitelist } = await manage.getIpWhitelist();
+await manage.createIpWhitelist({ reference: "office", ip: "203.0.113.0/24" });
+await manage.updateIpWhitelistActive("office", false); // disable without deleting
+await manage.deleteIpWhitelist("office");
 
 // Webhooks
 const { webhooks } = await manage.getWebhooks();
@@ -127,6 +133,8 @@ await manage.updateWebhookLabel(created.id, "new-label");
 await manage.setStatusWebhook(created.id); // receive delivery-status callbacks
 await manage.deleteWebhook(created.id);
 ```
+
+Deleting or deactivating the IP whitelist entry that covers your own IP address locks the token out of the API.
 
 Prices and credit are returned as decimal strings (e.g. `"0.11000"`) to avoid floating-point rounding.
 
