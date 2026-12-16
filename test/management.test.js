@@ -108,6 +108,57 @@ test("rejects non-integer webhook ids before sending", async () => {
   assert.equal(fetch.calls.length, 0);
 });
 
+test("getIpWhitelist and createIpWhitelist use the right paths and body", async () => {
+  const entry = { reference: "office", ip: "203.0.113.0/24", active: true };
+  const fetch = mockFetch(200, { ip_whitelist: [entry] });
+  const client = new GatewayAPIManagementClient({ token: "t", fetch });
+  assert.deepEqual(await client.getIpWhitelist(), { ip_whitelist: [entry] });
+
+  const createFetch = mockFetch(201, entry);
+  const creator = new GatewayAPIManagementClient({ token: "t", fetch: createFetch });
+  const request = { reference: "office", ip: "203.0.113.0/24", active: true };
+  assert.deepEqual(await creator.createIpWhitelist(request), entry);
+
+  assert.deepEqual(
+    [fetch.calls[0].init.method, new URL(fetch.calls[0].url).pathname],
+    ["GET", "/ip-whitelist"],
+  );
+  const { url, init } = createFetch.calls[0];
+  assert.equal(url, "https://manage.gatewayapi.com/ip-whitelist");
+  assert.equal(init.method, "POST");
+  assert.deepEqual(JSON.parse(init.body), request);
+});
+
+test("IP whitelist mutations use the right method, path and body", async () => {
+  const fetch = mockFetch(204);
+  const client = new GatewayAPIManagementClient({ token: "t", fetch });
+  assert.equal(await client.updateIpWhitelistActive("office", false), undefined);
+  await client.deleteIpWhitelist("office");
+  assert.deepEqual(
+    fetch.calls.map((c) => [
+      c.init.method,
+      new URL(c.url).pathname,
+      c.init.body && JSON.parse(c.init.body),
+    ]),
+    [
+      ["PATCH", "/ip-whitelist/office/active", { active: false }],
+      ["DELETE", "/ip-whitelist/office", undefined],
+    ],
+  );
+});
+
+test("IP whitelist references are URL-encoded and cannot escape the path", async () => {
+  const fetch = mockFetch(204);
+  const client = new GatewayAPIManagementClient({ token: "t", fetch });
+  await client.deleteIpWhitelist("../account?x=1/ y");
+  assert.equal(
+    fetch.calls[0].url,
+    "https://manage.gatewayapi.com/ip-whitelist/..%2Faccount%3Fx%3D1%2F%20y",
+  );
+  await assert.rejects(client.deleteIpWhitelist(""), TypeError);
+  assert.equal(fetch.calls.length, 1);
+});
+
 test("non-2xx responses throw GatewayAPIError", async () => {
   const body = { detail: [{ loc: ["body", "label"], msg: "too short", type: "x" }] };
   const client = new GatewayAPIManagementClient({ token: "t", fetch: mockFetch(422, body) });
